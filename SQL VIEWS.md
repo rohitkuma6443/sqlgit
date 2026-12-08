@@ -6,11 +6,6 @@ Instead of writing the same complex query repeatedly, we can save that query as 
 
 **Example:** Suppose a company wants to see employee details along with department names and salaries. Instead of writing a JOIN query every time, we can create a View called `employee_details`.
 
-- Database: `company_db`
-- Platform: MySQL 8.0+
-- Dataset: Employees, Departments and Salaries
-
-We will create the database first and then learn Views step by step.
 
 # **1. Create Database**
 
@@ -602,19 +597,3 @@ Use the same `company_db` database.
 12. What is the difference between a View and a Stored Procedure?
 13. Does MySQL support materialized Views natively?
 14. Can Views be used to restrict access to sensitive columns?
-
-## **19. Quick Revision**
-
-| SQL command              | Purpose                                  |
-| ------------------------ | ---------------------------------------- |
-| `CREATE VIEW`            | Create a View                            |
-| `CREATE OR REPLACE VIEW` | Replace an existing View definition      |
-| `SELECT`                 | Retrieve View data                       |
-| `UPDATE`                 | Update data through an updatable View    |
-| `WITH CHECK OPTION`      | Enforce View conditions on modifications |
-| `SHOW CREATE VIEW`       | Display View definition                  |
-| `DROP VIEW`              | Delete a View                            |
-
-**Remember:** A View is a saved SQL query that behaves like a virtual table. It simplifies complex queries, improves code reusability and can provide controlled access to selected data.
-
-Next, I can teach **SQL Triggers with a complete database and dataset**, using the same `company_db` tables.
