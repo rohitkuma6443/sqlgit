@@ -1,353 +1,337 @@
-# **MySQL Transactions **
+# **SQL Transactions in MySQL**
 
-## **1. What is a Transaction in MySQL?**
+A **Transaction** is a group of SQL statements executed as one single unit of work.
 
-A **Transaction** is a group of SQL operations that are executed as a single unit.
+A transaction ensures that either all operations are completed successfully or the changes are cancelled.
 
-Either:
+We will learn transactions using a practical **Banking Database**.
 
-- All operations are successfully completed.
-- Or none of the operations are saved.
+## **1. Create Database**
 
-**Real-world example: Bank Money Transfer**
+```
+CREATE DATABASE bank_db;
 
-Suppose Rohit wants to transfer ₹5,000 to Priya.
+USE bank_db;
+```
+
+## **2. Create Accounts Table**
+
+```
+CREATE TABLE accounts (
+    account_id INT PRIMARY KEY,
+    account_holder VARCHAR(50),
+    balance DECIMAL(10,2)
+);
+```
+
+Insert sample data:
+
+```
+INSERT INTO accounts VALUES
+(101, 'Rohit', 20000),
+(102, 'Amit', 15000),
+(103, 'Priya', 30000),
+(104, 'Neha', 25000);
+```
+
+Check records:
+
+```
+SELECT * FROM accounts;
+```
+
+| account_id | account_holder | balance |
+| ---------- | -------------- | ------- |
+| 101        | Rohit          | 20000   |
+| 102        | Amit           | 15000   |
+| 103        | Priya          | 30000   |
+| 104        | Neha           | 25000   |
+
+## **3. Why Do We Need Transactions?**
+
+Suppose Rohit wants to transfer ₹5,000 to Amit.
 
 Two operations are required:
 
 1. Deduct ₹5,000 from Rohit's account.
-2. Add ₹5,000 to Priya's account.
+2. Add ₹5,000 to Amit's account.
 
-What happens if money is deducted from Rohit but not added to Priya?
+What happens if the first operation succeeds but the second operation fails?
 
-This is where SQL Transactions are useful.
+Rohit loses ₹5,000, but Amit does not receive it.
 
-A transaction ensures that both operations succeed or both are cancelled.
-
-## **2. Create a Database**
-
-Let's create a database and use a common dataset throughout this tutorial.
-
-```
-CREATE DATABASE BankDB;
-
-USE BankDB;
-```
-
-### **Create Accounts Table**
-
-```
-CREATE TABLE Accounts (
-    AccountID INT PRIMARY KEY,
-    AccountHolder VARCHAR(50),
-    Balance DECIMAL(10,2)
-);
-```
-
-### **Insert Sample Data**
-
-```
-INSERT INTO Accounts VALUES
-(101, 'Rohit', 20000),
-(102, 'Priya', 15000),
-(103, 'Amit', 10000);
-```
-
-### **View Records**
-
-```
-SELECT * FROM Accounts;
-```
-
-**Output:**
-
-| AccountID | AccountHolder | Balance |
-| --------- | ------------- | ------- |
-| 101       | Rohit         | 20000   |
-| 102       | Priya         | 15000   |
-| 103       | Amit          | 10000   |
-
-## **3. Important Transaction Commands**
-
-MySQL provides four important transaction commands.
-
-| Command           | Purpose                        |
-| ----------------- | ------------------------------ |
-| START TRANSACTION | Starts a transaction           |
-| COMMIT            | Permanently saves changes      |
-| ROLLBACK          | Cancels uncommitted changes    |
-| SAVEPOINT         | Creates a temporary checkpoint |
-
-Let's understand each command practically.
+**Transactions solve this problem.**
 
 ## **4. START TRANSACTION**
 
 `START TRANSACTION` begins a new transaction.
 
-Example:
-
 ```
 START TRANSACTION;
-
-UPDATE Accounts
-SET Balance = Balance - 5000
-WHERE AccountID = 101;
-
-SELECT * FROM Accounts;
 ```
 
-Rohit's balance will become ₹15,000 inside the current transaction.
-
-However, the change is not permanently saved yet.
+After starting a transaction, we can execute multiple SQL statements.
 
 ## **5. COMMIT**
 
-`COMMIT` permanently saves all changes made during the current transaction.
+`COMMIT` permanently saves the changes made in the transaction.
 
-Example:
+### **Example: Transfer ₹5,000**
 
 ```
 START TRANSACTION;
 
-UPDATE Accounts
-SET Balance = Balance - 5000
-WHERE AccountID = 101;
+UPDATE accounts
+SET balance = balance - 5000
+WHERE account_id = 101;
 
-UPDATE Accounts
-SET Balance = Balance + 5000
-WHERE AccountID = 102;
+UPDATE accounts
+SET balance = balance + 5000
+WHERE account_id = 102;
 
 COMMIT;
 ```
 
-Check the records:
+Check the result:
 
 ```
-SELECT * FROM Accounts;
+SELECT * FROM accounts;
 ```
 
-**Output:**
+| Account Holder | Previous Balance | New Balance |
+| -------------- | ---------------- | ----------- |
+| Rohit          | 20000            | 15000       |
+| Amit           | 15000            | 20000       |
 
-| AccountHolder | Balance |
-| ------------- | ------- |
-| Rohit         | 15000   |
-| Priya         | 20000   |
-| Amit          | 10000   |
-
-Both operations have been permanently saved.
-
-Transaction committed
+Both operations are saved.
 
 ## **6. ROLLBACK**
 
-`ROLLBACK` cancels all changes made after the transaction started, provided they have not been committed.
+`ROLLBACK` cancels all uncommitted changes made in the current transaction.
 
-Example:
+### **Example**
+
+Suppose Rohit wants to transfer ₹3,000 to Amit, but the transaction must be cancelled.
 
 ```
 START TRANSACTION;
 
-UPDATE Accounts
-SET Balance = Balance - 3000
-WHERE AccountID = 101;
+UPDATE accounts
+SET balance = balance - 3000
+WHERE account_id = 101;
+
+UPDATE accounts
+SET balance = balance + 3000
+WHERE account_id = 102;
 
 ROLLBACK;
 ```
 
-Check the records:
+Check the balance:
 
 ```
-SELECT * FROM Accounts;
+SELECT * FROM accounts;
 ```
 
-Rohit's balance will remain unchanged at ₹15,000.
+The balances remain:
 
-Changes cancelled
+| Account Holder | Balance |
+| -------------- | ------- |
+| Rohit          | 15000   |
+| Amit           | 20000   |
 
-**Important:** Once you execute `COMMIT`, you cannot use `ROLLBACK` to undo those changes.
+The transfer was cancelled.
+
+**Difference:**
+
+| COMMIT                    | ROLLBACK                    |
+| ------------------------- | --------------------------- |
+| Saves changes             | Cancels uncommitted changes |
+| Changes remain saved      | Changes are undone          |
+| Completes the transaction | Aborts the transaction      |
 
 ## **7. SAVEPOINT**
 
-A `SAVEPOINT` creates a checkpoint inside a transaction.
+A `SAVEPOINT` creates a temporary checkpoint inside a transaction.
 
-It allows you to roll back to a specific point instead of cancelling the entire transaction.
+We can roll back to that checkpoint without cancelling the entire transaction.
 
-Example:
+### **Example**
 
 ```
 START TRANSACTION;
 
--- First operation
-UPDATE Accounts
-SET Balance = Balance - 1000
-WHERE AccountID = 101;
+UPDATE accounts
+SET balance = balance - 2000
+WHERE account_id = 101;
 
--- Create checkpoint
 SAVEPOINT sp1;
 
--- Second operation
-UPDATE Accounts
-SET Balance = Balance - 2000
-WHERE AccountID = 102;
+UPDATE accounts
+SET balance = balance + 2000
+WHERE account_id = 102;
 
--- Create another checkpoint
 SAVEPOINT sp2;
 
--- Third operation
-UPDATE Accounts
-SET Balance = Balance + 3000
-WHERE AccountID = 103;
+UPDATE accounts
+SET balance = balance + 1000
+WHERE account_id = 103;
+
+ROLLBACK TO sp1;
+
+COMMIT;
 ```
 
-Now suppose you want to cancel only the third operation.
+What happens?
+
+1. Rohit's balance decreases by ₹2,000.
+2. Savepoint `sp1` is created.
+3. Amit's balance increases by ₹2,000.
+4. Savepoint `sp2` is created.
+5. Priya's balance increases by ₹1,000.
+6. `ROLLBACK TO sp1` cancels changes made after `sp1`.
+7. `COMMIT` saves the remaining transaction changes.
+
+Final result:
+
+| Account Holder | Balance |
+| -------------- | ------- |
+| Rohit          | 13000   |
+| Amit           | 20000   |
+| Priya          | 30000   |
+
+## **8. AUTOCOMMIT**
+
+MySQL normally uses `AUTOCOMMIT = 1`.
+
+It means each standalone SQL statement is automatically committed when it succeeds.
+
+Check the setting:
 
 ```
-ROLLBACK TO SAVEPOINT sp2;
+SELECT @@autocommit;
 ```
 
-Then save the remaining changes:
+Disable autocommit:
+
+```
+SET autocommit = 0;
+```
+
+Now execute:
+
+```
+UPDATE accounts
+SET balance = balance + 1000
+WHERE account_id = 104;
+```
+
+The change is not automatically committed.
+
+Save it:
 
 ```
 COMMIT;
 ```
 
-**Result:**
-
-- Rohit: ₹1,000 deducted.
-- Priya: ₹2,000 deducted.
-- Amit: No change.
-
-Only the third operation was cancelled.
-
-## **8. ACID Properties of Transactions**
-
-Every reliable database transaction should follow four important properties called ACID.
-
-**A – Atomicity**
-
-All operations happen successfully, or none happen.
-
-Example: Money should not be deducted without being credited.
-
-**C – Consistency**
-
-The database must remain valid before and after a transaction.
-
-Example: Account balance should not violate the business rules.
-
-**I – Isolation**
-
-Multiple transactions should not interfere with each other incorrectly.
-
-Example: Two users transferring money simultaneously should not create incorrect balances.
-
-**D – Durability**
-
-Once committed, changes remain saved even after a system restart.
-
-## **9. Important MySQL Transaction Rules**
-
-1. Transactions work with transactional storage engines such as **InnoDB**.
-2. `COMMIT` permanently saves changes.
-3. `ROLLBACK` cancels uncommitted changes.
-4. `SAVEPOINT` allows partial rollback.
-5. DDL statements such as `CREATE`, `ALTER`, and `DROP` generally cause implicit commits in MySQL.
-6. `ROLLBACK` cannot undo changes that have already been committed.
-
-Check your table engine:
+Or cancel it:
 
 ```
-SHOW TABLE STATUS
-WHERE Name = 'Accounts';
+ROLLBACK;
 ```
 
-If required, use:
+Enable autocommit again:
 
 ```
-ALTER TABLE Accounts ENGINE = InnoDB;
+SET autocommit = 1;
 ```
 
-## **10. Complete Practical Example: Bank Transfer**
+## **9. Transaction with INSERT**
 
-Let's combine everything into one transaction.
+Transactions are not limited to UPDATE statements. They can also control INSERT operations.
 
 ```
 START TRANSACTION;
 
--- Step 1: Deduct money from Rohit
-UPDATE Accounts
-SET Balance = Balance - 5000
-WHERE AccountID = 101
-AND Balance >= 5000;
+INSERT INTO accounts VALUES
+(105, 'Karan', 18000);
 
--- Step 2: Add money to Priya
-UPDATE Accounts
-SET Balance = Balance + 5000
-WHERE AccountID = 102;
-
--- Step 3: Save changes
 COMMIT;
 ```
 
-**Important:** This simple example assumes both accounts exist and the debit succeeds. In a real banking application, check that exactly one row was updated in each operation. If any check fails, execute `ROLLBACK` instead of `COMMIT`.
+Check:
 
-## **11. Difference Between COMMIT, ROLLBACK and SAVEPOINT**
+```
+SELECT * FROM accounts;
+```
 
-| Feature          | COMMIT       | ROLLBACK       | SAVEPOINT         |
-| ---------------- | ------------ | -------------- | ----------------- |
-| Purpose          | Save changes | Cancel changes | Create checkpoint |
-| Permanent        | Yes          | No             | No                |
-| Partial rollback | No           | No             | Yes               |
-| Transaction      | Ends         | Ends           | Continues         |
-
-## **12. Student Practice Questions**
-
-Use the same `BankDB` database and `Accounts` table.
-
-**Q1. Basic**
-
-Start a transaction and deduct ₹2,000 from Amit's account. Cancel the transaction using ROLLBACK.
-
-**Q2. Basic**
-
-Add ₹3,000 to Priya's account and permanently save the changes using COMMIT.
-
-**Q3. Intermediate**
-
-Transfer ₹4,000 from Rohit to Amit using a single transaction.
-
-**Q4. Intermediate**
-
-Deduct ₹1,000 from Rohit, create a SAVEPOINT, deduct ₹2,000 from Priya, and roll back only the second operation.
-
-**Q5. Intermediate**
-
-Explain what will happen:
+## **10. Transaction with DELETE**
 
 ```
 START TRANSACTION;
 
-UPDATE Accounts
-SET Balance = Balance + 5000
-WHERE AccountID = 101;
-
-COMMIT;
+DELETE FROM accounts
+WHERE account_id = 105;
 
 ROLLBACK;
 ```
 
-**Q6. Practical**
+The deleted record is restored because the deletion was not committed.
 
-Write a transaction that transfers ₹3,000 from Priya to Amit. If Priya has insufficient balance, the transfer should be cancelled.
+## **11. Important Transaction Commands**
 
-## **13. Quick Revision**
+| Command             | Description                            |
+| ------------------- | -------------------------------------- |
+| `START TRANSACTION` | Begins a transaction                   |
+| `BEGIN`             | Alternative way to begin a transaction |
+| `COMMIT`            | Saves changes                          |
+| `ROLLBACK`          | Cancels uncommitted changes            |
+| `SAVEPOINT`         | Creates a checkpoint                   |
+| `ROLLBACK TO`       | Returns to a savepoint                 |
+| `RELEASE SAVEPOINT` | Removes a savepoint                    |
+| `SET AUTOCOMMIT`    | Controls automatic commits             |
 
-- Transaction = Group of SQL operations treated as one unit.
-- START TRANSACTION = Start transaction.
-- COMMIT = Save changes permanently.
-- ROLLBACK = Cancel uncommitted changes.
-- SAVEPOINT = Create a checkpoint.
-- ACID = Atomicity, Consistency, Isolation, Durability.
-- InnoDB = MySQL transactional storage engine.
+**Important:** Transactions work as expected with transactional storage engines such as InnoDB. DDL commands such as `CREATE TABLE`, `ALTER TABLE` and `DROP TABLE` can cause implicit commits in MySQL, so do not treat them like ordinary transactional DML statements.
 
-**Next topic in Database Architecture:** Indexes in MySQL.
+## **12. Practical Exercise**
+
+Use the `bank_db` database.
+
+**Question 1:** Transfer ₹2,000 from Priya to Neha using COMMIT.
+
+**Question 2:** Transfer ₹5,000 from Amit to Rohit using ROLLBACK.
+
+**Question 3:** Insert a new account for Sneha with ₹40,000 and commit it.
+
+**Question 4:** Increase Neha's balance by ₹3,000, create a savepoint, then increase Priya's balance by ₹2,000. Roll back to the savepoint and commit.
+
+**Question 5:** Delete Karan's account using a transaction and restore it using ROLLBACK.
+
+## **13. Interview Questions**
+
+1. What is a transaction in SQL?
+2. What is the difference between COMMIT and ROLLBACK?
+3. What is a SAVEPOINT?
+4. What is AUTOCOMMIT in MySQL?
+5. Can we use ROLLBACK after COMMIT?
+6. What happens if a transaction fails?
+7. Which MySQL storage engine supports transactions?
+8. Can we use INSERT, UPDATE and DELETE inside a transaction?
+
+## **Quick Revision**
+
+## **Transaction Flow**
+
+**START TRANSACTION**
+
+**Execute SQL Statements**
+
+**COMMIT**
+
+Save changes
+
+**ROLLBACK**
+
+Cancel changes
+
+**One-line definition for students:** A SQL transaction is a group of database operations that are executed as one unit, ensuring that changes are either saved together or cancelled together.
