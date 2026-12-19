@@ -4,7 +4,6 @@
 **Database:** `retail_mega_project`\
 **SQL Version:** MySQL 8.0+
 
-# **PART A – STUDENT COPY**
 
 ## **1. Project Scenario**
 
