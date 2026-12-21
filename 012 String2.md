@@ -1,5 +1,4 @@
-# **SQL String Functions 
-
+# SQL String Functions
 
 ## **1. Create Database and Table**
 
